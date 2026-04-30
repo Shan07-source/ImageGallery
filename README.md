@@ -123,7 +123,7 @@ yarn ios
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/{your-username}/ImageGallery.git
+git clone https://github.com/Shan07-source/ImageGallery.git
 cd ImageGallery
 
 # 2. Install JS dependencies
