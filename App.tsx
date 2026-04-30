@@ -1,45 +1,56 @@
+import React from 'react';
+import { StatusBar, LogBox, StyleSheet } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { ApolloProvider } from '@apollo/client';
+import { Provider as ReduxProvider } from 'react-redux';
+import { PersistGate } from 'redux-persist/integration/react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { apolloClient } from '@api/apollo/client';
+import { store, persistor } from '@store/index';
+import RootNavigator from '@navigation/RootNavigator';
+import LoadingSpinner from '@components/common/LoadingSpinner/LoadingSpinner';
+import { colors } from '@theme/colors';
+
 /**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
+ * Suppress known non-critical warnings from third-party libraries in development.
+ * Never suppress warnings related to our own code.
  */
+if (__DEV__) {
+  LogBox.ignoreLogs([
+    'Non-serializable values were found in the navigation state',
+    'Require cycle:', // Common in RN projects, not a bug
+  ]);
+}
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
-  return (
+const App: React.FC = () => (
+  <GestureHandlerRootView style={styles.container}>
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <ReduxProvider store={store}>
+        <PersistGate
+          loading={<LoadingSpinner fullScreen />}
+          persistor={persistor}
+        >
+          <ApolloProvider client={apolloClient}>
+            <NavigationContainer>
+              <StatusBar
+                barStyle="light-content"
+                backgroundColor={colors.background}
+                translucent={false}
+              />
+              <RootNavigator />
+            </NavigationContainer>
+          </ApolloProvider>
+        </PersistGate>
+      </ReduxProvider>
     </SafeAreaProvider>
-  );
-}
+  </GestureHandlerRootView>
+);
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
+export default App;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
 });
-
-export default App;

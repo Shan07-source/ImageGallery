@@ -58,40 +58,316 @@ npm run ios
 yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+### React Native image gallery application demonstrating
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+1- architectural best practices,
+2- Redux state management,
+3- GraphQL integration via Apollo Client,
+4- Reanimated animations, and
+5- A custom Android & ios native bridge module.
 
-## Step 3: Modify your app
+## Architecture Overview
 
-Now that you have successfully run the app, let's make changes!
+```
+┌─────────────────────────────────────────────────────────┐
+│                     React Native UI                     │
+│   Screens  →  Components  →  Hooks  →  Store Selectors  │
+└─────────────────────────────┬───────────────────────────┘
+                              │ dispatch / select
+┌─────────────────────────────▼───────────────────────────┐
+│                    Redux (RTK + Persist)                │
+│   authSlice  │  gallerySlice  │  deviceSlice            │
+└──────┬──────────────┬───────────────────────────────────┘
+       │              │ setPhotos (after fetch)
+       │   ┌──────────▼──────────────────────┐
+       │   │   Apollo Client (GraphQL)       │
+       │   └─────────────────────────────────┘
+       │
+┌──────▼─────────────────────────────────────────────────┐
+│  Native Bridge (Android & Ios)                         │
+│  DeviceDetailsModule.kt  →  DeviceDetailsPackage.kt    │
+│  JS Wrapper: src/modules/DeviceDetails.ts              │
+└────────────────────────────────────────────────────────┘
+```
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+**Key principle:** Apollo is the transport layer. Redux is the source of truth. When a GraphQL query succeeds, `onCompleted` dispatches the normalized result into Redux. All screens read from Redux - never from Apollo cache directly. This prevents scattered cache reads from becoming implicit state.
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+---
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+## Tech Stack
 
-## Congratulations! :tada:
+| Category   | Library                         | Rationale                                              |
+| ---------- | ------------------------------- | ------------------------------------------------------ |
+| Framework  | React Native CLI 0.85.2         | Optional                                               |
+| Language   | TypeScript                      | Strict mode, full type safety                          |
+| State      | Redux Toolkit + Redux Persist   | RTK eliminates boilerplate; Persist survives app kills |
+| GraphQL    | Apollo Client 3                 | Required; configured with InMemoryCache type policies  |
+| Forms      | react-hook-form + yup           | Uncontrolled inputs = no re-render per keystroke       |
+| Animations | Reanimated 3                    | 60fps on UI thread via worklets                        |
+| Images     | react-native-fast-image         | Caching, priority queuing, progressive loading         |
+| Navigation | React Navigation (Native Stack) | Native performance, typed params                       |
 
-You've successfully run and modified your React Native App. :partying_face:
+---
 
-### Now what?
+## Prerequisites
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+- **Node.js** 22+
+- **JDK** 17+
+- **Android Studio** with Android SDK (API 33+)
+- **React Native CLI** environment configured per the [official setup guide](https://reactnative.dev/docs/environment-setup)
+- An Android emulator or physical device connected via ADB
 
-# Troubleshooting
+---
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+## Installation
 
-# Learn More
+```bash
+# 1. Clone the repository
+git clone https://github.com/{your-username}/ImageGallery.git
+cd ImageGallery
 
-To learn more about React Native, take a look at the following resources:
+# 2. Install JS dependencies
+yarn install
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+# 3. Install iOS pods (if running on iOS)
+cd ios && pod install && cd ..
+```
+
+---
+
+## Running the App
+
+### Android
+
+```bash
+# Start Metro bundler in one terminal
+yarn start | yarn start --reset-cache
+
+# Build and launch on Android in another terminal
+yarn android
+```
+
+### iOS
+
+```bash
+yarn ios
+```
+
+---
+
+## Native Module Setup (Android & IOS)
+
+
+## Android Setup
+
+1. Add native files
+
+create device folder
+add DeviceDetailsModule.kt
+add DeviceDetailsPackage.kt // must be registered in MainApplication.kt
+
+The `DeviceDetails` native module is implemented in Kotlin and must be registered in `MainApplication.kt`.
+
+**Add the package to `MainApplication.kt`:**
+
+```kotlin
+// android/app/src/main/java/com/imagegallery/MainApplication.kt
+
+// Add this import
+import com.imagegallery.device.DeviceDetailsPackage
+
+override val reactHost: ReactHost by lazy {
+    getDefaultReactHost(
+      context = applicationContext,
+      packageList =
+        PackageList(this).packages.apply {
+          // Packages that cannot be autolinked yet can be added manually here, for example:
+          // add(MyReactNativePackage())
+          add(DeviceDetailsPackage()) // Add Package here
+        },
+    )
+  }
+```
+
+## iOS Setup
+
+On iOS, the module is implemented in Swift and exposed via a bridging file.
+
+1. Add native files:
+
+Create NativeModules folder
+Add DeviceDetailsModule.swift 
+Add DeviceDetailsBridge.m to expose the module to React Native
+
+## The module exposes the following data to the JS layer:
+
+| Field          | Type      | Description                          |
+| -------------- | --------- | ------------------------------------ |
+| `manufacturer` | `string`  | Device manufacturer (e.g., Samsung)  |
+| `model`        | `string`  | Device model name                    |
+| `osVersion`    | `string`  | Android version string               |
+| `appVersion`   | `string`  | App version from build config        |
+| `batteryLevel` | `number`  | Battery % (0–100), -1 if unavailable |
+| `isCharging`   | `boolean` | Whether device is currently charging |
+| `screenWidth`  | `number`  | Screen width in pixels               |
+| `screenHeight` | `number`  | Screen height in pixels              |
+| `deviceId`     | `string`  | Android Build.ID                     |
+
+The JS-side wrapper lives in `src/modules/DeviceDetails.ts`
+
+---
+
+## Project Structure
+
+```
+src/
+├── api/
+│   ├── apollo/
+│   │   ├── client.ts          # Apollo singleton with cache policy
+│   │   └── queries/
+│   │       └── photos.ts      # GQL query definitions
+│   └── types/
+│       └── normalizers.ts     # API → domain model transformation
+├── components/
+│   ├── common/                # Shared primitives (Button, Input, etc.)
+│   ├── gallery/               # Gallery-specific (ImageCard, LikeButton)
+│   └── details/               # Details-specific (AnimatedImage, ImageModal)
+├── hooks/
+│   ├── useDeviceDetails.ts    # Native bridge abstraction
+│   ├── useImageLike.ts        # Like toggle + optimistic update
+├── modules/
+│   └── DeviceDetails.ts       # JS wrapper for native module
+├── navigation/
+│   ├── RootNavigator.tsx      # Auth-gated root navigator
+│   ├── AuthNavigator.tsx      # Pre-auth stack
+│   └── AppNavigator.tsx       # Post-auth stack
+├── screens/
+│   ├── Auth/RegisterScreen/   # Form + validation schema
+│   ├── Gallery/               # Apollo fetch → Redux → FlatList
+│   └── Details/               # Animated detail view + device info
+├── store/
+|   |── persistConfig.ts       # persistor
+│   ├── index.ts               # Store config
+│   ├── rootReducer.ts         # combine reducers
+│   ├── hooks.ts               # Typed useAppDispatch / useAppSelector
+│   └── slices/                # authSlice, gallerySlice, deviceSlice
+├── theme/                     # Design (colors, spacing, typography)
+├── types/                     # Domain types + navigation types
+└── utils/                     # Pure validators + formatters
+```
+
+---
+
+## Key Engineering Decisions
+
+### 1. Apollo as Transport, Redux as Truth
+
+Apollo's `onCompleted` callback dispatches normalized data to Redux. Screens select from Redux exclusively. This means:
+- One read path regardless of caching strategy
+- Redux DevTools shows the full app state
+- No "split brain" between Apollo cache and component state
+
+### 2. Yup Schema in Its Own File
+
+`registerSchema.ts` is decoupled from `RegisterScreen.tsx`. This means the validation contract can be unit-tested without mounting any React component, and schema changes are isolated from UI changes.
+
+### 3. Native Module Wrapped in a Hook
+
+`useDeviceDetails` abstracts the native bridge call. Screens never import from `NativeModules` directly. This enables:
+- Testing by mocking the hook, not the native module
+- iOS fallback in one place
+- Future swap to `react-native-device-info` without touching screens
+
+### 4. Optimistic Like Updates
+
+`useImageLike` dispatches two actions simultaneously: `toggleLike` (adds/removes the ID) and `updatePhotoLikes` (adjusts the count). The UI feels instant without a round-trip. In production, a failed API call would dispatch a rollback action.
+
+### 5. Redux Persist Whitelist
+
+Only `auth` and `gallery` slices are persisted. Within `gallery`, the liked IDs survive restarts (important UX) but the photo list re-fetches fresh on each launch. Device info is never persisted — it's cheap to re-query from the native module.
+
+### 6. FlatList Performance
+
+`getItemLayout`, `removeClippedSubviews`, `maxToRenderPerBatch`, `windowSize`, and `initialNumToRender` are all configured. `ImageCard` is `React.memo`'d. `renderItem` and `keyExtractor` are `useCallback`'d to prevent referential changes causing unnecessary re-renders.
+
+### 7. Reanimated 3 Worklets
+
+All animations use `useSharedValue` and `useAnimatedStyle` — the modern Reanimated 3 API. Animations run on the UI thread via worklets, avoiding the JS bridge entirely for 60fps performance even during heavy JS work.
+
+---
+
+## Feature Walkthrough
+
+### Registration Screen
+- react-hook-form with `mode: 'onBlur'` — validates on field blur, not on every keystroke
+- Keyboard `returnKeyType` chains inputs: Name → Email → Phone → Password → Submit
+- `KeyboardAvoidingView` with platform-specific behavior
+
+### Gallery Screen
+- Skeleton shimmer on initial load (no spinner flash)
+- Pull-to-refresh calls Apollo `refetch()` which re-triggers `onCompleted` → Redux update
+- 2-column FlatList with stable key extraction and layout optimization
+
+### Image Detail Screen
+- Three animations: 
+(1) hero image spring zoom on mount, 
+(2) content slide-up with delay, 
+- Reads photo from Redux store — zero additional network requests
+- Device info panel at bottom populated via native bridge
+
+### Like System
+- Persisted across app restarts via Redux Persist
+- Optimistic UI — instant feedback, count updates immediately
+- Visual state: filled ❤️ / outline 🤍 with heart burst animation on like
+
+---
+
+## Data Normalization (Photos)
+
+API response is normalized before use in the app to ensure a consistent and UI-friendly data structure.
+
+### Purpose
+
+The API does not provide all required UI fields (like `author`, `description`, `likes`). This function:
+
+* Maps API data to app model
+* Adds fallback values for missing fields
+* Generates extra UI-friendly data
+
+---
+
+### Output Structure
+
+Each photo is normalized into:
+
+| Field          | Description                       |
+| -------------- | --------------------------------- |
+| `id`           | Unique photo ID                   |
+| `title`        | Photo title from API              |
+| `url`          | Full image URL                    |
+| `thumbnailUrl` | Thumbnail image URL               |
+| `author`       | User name or `"Unknown Artist"`   |
+| `description`  | Auto-generated description for UI |
+| `likes`        | Stable pseudo-random like count   |
+
+---
+
+###  Key Enhancements
+
+* **Author fallback:** Uses `"Unknown Artist"` if missing
+* **Description generation:** Creates meaningful UI text when API lacks it
+* **Likes generation:** Deterministic value based on `id + index` for consistency
+
+---
+
+###  Function
+
+```ts
+normalizePhoto(raw, index?): Photo
+```
+
+---
+
+### Summary
+
+Ensures all photo data is consistent, complete, and ready for UI rendering regardless of API limitations.
