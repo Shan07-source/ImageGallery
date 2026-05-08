@@ -70,7 +70,9 @@ const Input = forwardRef<TextInput, InputProps>(
           <Text
             style={styles.errorText}
             accessibilityRole="alert"
-            testID={`${testID ?? label}-error`}
+            testID={`${(testID ?? label)
+              .toLowerCase()
+              .replace(/\s/g, '-')}-error`}
           >
             {error}
           </Text>

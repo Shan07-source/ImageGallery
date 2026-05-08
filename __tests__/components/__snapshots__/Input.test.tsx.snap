@@ -1,0 +1,67 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Input Component matches snapshot (basic render) 1`] = `
+<View
+  style={
+    {
+      "marginBottom": 16,
+    }
+  }
+>
+  <Text
+    accessibilityLabel="Name"
+    style={
+      {
+        "color": "#A0A0B8",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "letterSpacing": 0.8,
+        "lineHeight": 16,
+        "marginBottom": 4,
+        "textTransform": "uppercase",
+      }
+    }
+  >
+    Name
+  </Text>
+  <View
+    style={
+      [
+        {
+          "alignItems": "center",
+          "backgroundColor": "#242438",
+          "borderColor": "#2A2A42",
+          "borderRadius": 12,
+          "borderWidth": 1,
+          "flexDirection": "row",
+        },
+        false,
+        false,
+      ]
+    }
+  >
+    <TextInput
+      accessibilityLabel="Name"
+      autoCapitalize="none"
+      autoCorrect={false}
+      onBlur={[Function]}
+      onFocus={[Function]}
+      placeholderTextColor="#5C5C7A"
+      secureTextEntry={false}
+      style={
+        {
+          "color": "#FFFFFF",
+          "flex": 1,
+          "fontSize": 15,
+          "fontWeight": "400",
+          "lineHeight": 22,
+          "minHeight": 52,
+          "paddingHorizontal": 16,
+          "paddingVertical": 12,
+        }
+      }
+      testID="input-name"
+    />
+  </View>
+</View>
+`;

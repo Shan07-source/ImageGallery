@@ -20,7 +20,11 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     style={[styles.container, fullScreen && styles.fullScreen]}
     testID={testID ?? 'loading-spinner'}
   >
-    <ActivityIndicator size={size} color={colors.accent} />
+    <ActivityIndicator
+      testID="spinner-indicator"
+      size={size}
+      color={colors.accent}
+    />
     {message && <Text style={styles.message}>{message}</Text>}
   </View>
 );

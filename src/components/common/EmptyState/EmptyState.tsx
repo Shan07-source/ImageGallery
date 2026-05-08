@@ -20,7 +20,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
   icon = '📭',
   testID,
 }) => (
-  <View style={styles.container} testID={testID ?? 'empty-state'}>
+  <View style={styles.container} testID={testID ?? 'empty-state-container'}>
     <Text style={styles.icon}>{icon}</Text>
     <Text style={styles.title}>{title}</Text>
     <Text style={styles.message}>{message}</Text>

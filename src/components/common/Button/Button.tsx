@@ -56,11 +56,19 @@ const Button: React.FC<ButtonProps> = ({
     >
       {isLoading ? (
         <ActivityIndicator
+          testID="loader"
           size="small"
           color={variant === 'primary' ? colors.white : colors.accent}
         />
       ) : (
-        <Text style={[styles.label, styles[`label_${variant}`], styles[`labelSize_${size}`], textStyle]}>
+        <Text
+          style={[
+            styles.label,
+            styles[`label_${variant}`],
+            styles[`labelSize_${size}`],
+            textStyle,
+          ]}
+        >
           {label}
         </Text>
       )}

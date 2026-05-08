@@ -19,7 +19,7 @@ import {
   selectLoadingStatus,
   selectGalleryError,
 } from '@store/slices/gallerySlice';
-import { GET_PHOTOS, PHOTOS_QUERY_OPTIONS } from '@api/apollo/queries/photos';
+import { GET_PHOTOS } from '@api/apollo/queries/photos';
 import { normalizePhotos } from '@api/types/normalizers';
 import ImageCard from '@components/gallery/ImageCard/ImageCard';
 import SkeletonCard from '@components/common/SkeletonCard/SkeletonCard';
@@ -40,6 +40,10 @@ const GalleryScreen: React.FC = () => {
   const ITEM_SPACING = 12;
   const itemWidth = (width - ITEM_SPACING * (numColumns + 1)) / numColumns;
 
+  const [hasMore, setHasMore] = React.useState(true);
+  const [page, setPage] = React.useState(1);
+  const LIMIT = 20;
+
   const dispatch = useAppDispatch();
   const navigation = useNavigation<GalleryNavigationProp>();
 
@@ -47,17 +51,27 @@ const GalleryScreen: React.FC = () => {
   const loadingStatus = useAppSelector(selectLoadingStatus);
   const errorMessage = useAppSelector(selectGalleryError);
 
-  const { loading, refetch } = useQuery<PhotosQueryResponse>(GET_PHOTOS, {
-    variables: { options: { paginate: PHOTOS_QUERY_OPTIONS } },
-    notifyOnNetworkStatusChange: true,
-    onCompleted(data) {
-      const normalized = normalizePhotos(data.photos.data);
-      dispatch(setPhotos(normalized));
+  const { loading, fetchMore, refetch } = useQuery<PhotosQueryResponse>(
+    GET_PHOTOS,
+    {
+      variables: { options: { paginate: { page: page, limit: LIMIT } } },
+      notifyOnNetworkStatusChange: true,
+      onCompleted(data) {
+        const normalized = normalizePhotos(data.photos.data);
+        if (page === 1) {
+          dispatch(setPhotos(normalized));
+        } else {
+          dispatch(setPhotos([...photos, ...normalized]));
+        }
+        if (normalized.length < LIMIT) {
+          setHasMore(false);
+        }
+      },
+      onError(err) {
+        dispatch(setError(err.message));
+      },
     },
-    onError(err) {
-      dispatch(setError(err.message));
-    },
-  });
+  );
 
   useEffect(() => {
     dispatch(setLoading(loading));
@@ -65,9 +79,12 @@ const GalleryScreen: React.FC = () => {
 
   const handleRefresh = useCallback(async () => {
     try {
-      await refetch();
-    } catch {
-      // Error handled by onError callback above
+      setPage(1);
+      await refetch({
+        options: { paginate: { page: 1, limit: LIMIT } },
+      });
+    } catch (e) {
+      console.log('error refreshing', e);
     }
   }, [refetch]);
 
@@ -99,6 +116,25 @@ const GalleryScreen: React.FC = () => {
   const handleLogout = useCallback(() => {
     dispatch(clearUser());
   }, [dispatch]);
+
+  const handleLoadMore = useCallback(() => {
+    if (!hasMore || loading) return;
+
+    const nextPage = page + 1;
+
+    fetchMore({
+      variables: {
+        options: {
+          paginate: {
+            page: nextPage,
+            limit: LIMIT,
+          },
+        },
+      },
+    });
+
+    setPage(nextPage);
+  }, [fetchMore, loading, page, hasMore]);
 
   const isInitialLoading = loadingStatus === 'loading' && photos.length === 0;
   if (isInitialLoading) {
@@ -176,6 +212,8 @@ const GalleryScreen: React.FC = () => {
             </View>
           </>
         }
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.5}
       />
     </SafeAreaView>
   );

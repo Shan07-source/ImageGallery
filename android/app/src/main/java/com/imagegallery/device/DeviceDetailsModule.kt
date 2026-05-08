@@ -5,10 +5,10 @@ import android.util.DisplayMetrics
 import com.facebook.react.bridge.*
 import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.uimanager.DisplayMetricsHolder
+import android.content.Context
 import android.os.BatteryManager
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.BatteryManager
 
 @ReactModule(name = DeviceDetailsModule.NAME)
 class DeviceDetailsModule(private val reactContext: ReactApplicationContext) :
@@ -27,7 +27,7 @@ class DeviceDetailsModule(private val reactContext: ReactApplicationContext) :
     try {
       val metrics: DisplayMetrics = reactContext.resources.displayMetrics
       val packageInfo = reactContext.packageManager.getPackageInfo(reactContext.packageName, 0)
-      val batteryManager = reactContext.getSystemService(BATTERY_SERVICE) as BatteryManager
+      val batteryManager = reactApplicationContext.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
       val batteryLevel = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
 
       val intent = reactContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))

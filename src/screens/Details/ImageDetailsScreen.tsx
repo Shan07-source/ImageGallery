@@ -93,6 +93,7 @@ const ImageDetailsScreen: React.FC = () => {
         </View>
 
         <ImageModal
+          key={selectedImage}
           visible={modalVisible}
           uri={selectedImage || ''}
           onClose={() => setModalVisible(false)}
